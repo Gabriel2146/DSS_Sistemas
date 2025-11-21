@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: labresults_db
+      POSTGRES_USER: labresults_user
+      POSTGRES_PASSWORD: labresults_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - labresults_network
+
+  backend:
+    build: ./backend
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: labresults_db
+      DB_USER: labresults_user
+      DB_PASS: labresults_pass
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      API_KEY: ${API_KEY}
+      SHARED_ENCRYPTION_KEY: ${SHARED_ENCRYPTION_KEY}
+    depends_on:
+      - postgres
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - labresults_network
+
+  frontend:
+    build: ./frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:3003
+    depends_on:
+      - backend
+    ports:
+      - "3002:80"
+    networks:
+      - labresults_network
+
+volumes:
+  postgres_data:
+
+networks:
+  labresults_network:
+    driver: bridge

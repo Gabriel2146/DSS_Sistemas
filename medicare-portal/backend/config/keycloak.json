@@ -1,0 +1,12 @@
+{
+  "realm": "medicare",
+  "auth-server-url": "http://keycloak:8080",
+  "ssl-required": "external",
+  "resource": "medicare-portal",
+  "public-client": false,
+  "credentials": {
+    "secret": "${KEYCLOAK_CLIENT_SECRET}"
+  },
+  "confidential-port": 0,
+  "policy-enforcer": {}
+}

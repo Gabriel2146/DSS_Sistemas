@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: medicare_db
+      POSTGRES_USER: medicare_user
+      POSTGRES_PASSWORD: medicare_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - medicare_network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/medicare_db
+      KC_DB_USERNAME: medicare_user
+      KC_DB_PASSWORD: medicare_pass
+      KC_HOSTNAME_STRICT: false
+      KC_HTTP_ENABLED: true
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    command: start-dev
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    networks:
+      - medicare_network
+
+  backend:
+    build: ./backend
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: medicare_db
+      DB_USER: medicare_user
+      DB_PASS: medicare_pass
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      API_KEY: ${API_KEY}
+      SHARED_ENCRYPTION_KEY: ${SHARED_ENCRYPTION_KEY}
+    depends_on:
+      - postgres
+      - keycloak
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    networks:
+      - medicare_network
+
+  frontend:
+    build: ./frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:3001
+      REACT_APP_KEYCLOAK_URL: http://localhost:8080
+      REACT_APP_KEYCLOAK_REALM: medicare
+      REACT_APP_KEYCLOAK_CLIENT_ID: medicare-portal
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    networks:
+      - medicare_network
+
+volumes:
+  postgres_data:
+
+networks:
+  medicare_network:
+    driver: bridge
